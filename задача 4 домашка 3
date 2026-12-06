@@ -1,0 +1,63 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <functional>
+struct Request {
+  int id;
+  int course;
+  int priority;
+};
+class IsCourse {
+private:
+  int target_course;
+public:
+  IsCourse(int c) : target_course(c) {}
+  bool operator()(const Request& r) const {
+    return r.course == target_course;
+  }
+};
+void apply_filter(std::vector<Request>& vec, std::function<bool(const Request&)> pred) {
+  vec.erase(std::remove_if(vec.begin(), vec.end(), [&](const Request& r) { return !pred(r); }), vec.end());
+}
+int main() {
+  std::vector<Request> requests;
+  std::string cmd;
+  while (std::cin >> cmd) {
+    if (cmd == "quit") break;
+
+    if (cmd == "add") {
+      int id, course, priority;
+      std::cin >> id >> course >> priority;
+      requests.push_back({id, course, priority});
+    } else if (cmd == "print") {
+      if (requests.empty()) {
+        std::cout << "(empty)\n";
+      } else {
+        for (size_t i = 0; i < requests.size(); ++i) {
+          std::cout << requests[i].id << ":" << requests[i].course << ":" << requests[i].priority;
+          if (i + 1 < requests.size()) std::cout << " ";
+        }
+        std::cout << "\n";
+      }
+    } else if (cmd == "filter_course") {
+      int c;
+      std::cin >> c;
+      apply_filter(requests, IsCourse(c));
+    } else if (cmd == "sort_priority") {
+      std::sort(requests.begin(), requests.end(), [](const Request& a, const Request& b) {
+        return a.priority > b.priority;
+      });
+    } else if (cmd == "filter_priority_min") {
+      int p;
+      std::cin >> p;
+      int min_p = p;
+      apply_filter(requests, [min_p](const Request& r) {
+        return r.priority >= min_p;
+      });
+    } else {
+      std::cout << "error\n";
+    }
+  }
+  return 0;
+}
