@@ -1,0 +1,91 @@
+#include <iostream>
+#include <string>
+#include <utility>
+#include <stdexcept>
+class PrinterGuard {
+private:
+  std::string name_;
+  bool acquired_;
+  static int active_acquisitions_;
+public:
+  PrinterGuard(const std::string& name) : name_(name), acquired_(false) {
+    if (active_acquisitions_ > 0) {
+      throw std::runtime_error("resource busy");
+    }
+    acquired_ = true;
+    active_acquisitions_++;
+    std::cout << "acquired " << name_ << "\n";
+  }
+  ~PrinterGuard() {
+    if (acquired_) {
+      active_acquisitions_--;
+      std::cout << "released " << name_ << "\n";
+    }
+  }
+  PrinterGuard(const PrinterGuard&) = delete;
+  PrinterGuard& operator=(const PrinterGuard&) = delete;
+
+  PrinterGuard(PrinterGuard&& other) noexcept
+    : name_(std::move(other.name_)), acquired_(other.acquired_) {
+    other.acquired_ = false;
+  }
+  PrinterGuard& operator=(PrinterGuard&& other) noexcept {
+    if (this != &other) {
+      if (acquired_) {
+        active_acquisitions_--;
+        std::cout << "released " << name_ << "\n";
+      }
+      name_ = std::move(other.name_);
+      acquired_ = other.acquired_;
+      other.acquired_ = false;
+    }
+    return *this;
+  }
+};
+int PrinterGuard::active_acquisitions_ = 0;
+void do_work_with_exception(const std::string& guard_name) {
+  PrinterGuard guard(guard_name);
+  std::cout << "doing some work...\n";
+  throw std::runtime_error("Oops, something went wrong!");
+}
+void do_work_normal(const std::string& guard_name) {
+  PrinterGuard guard(guard_name);
+  std::cout << "doing some work (normal)...\n";
+}
+int main() {
+  std::string cmd;
+  while (std::cin >> cmd) {
+    if (cmd == "quit") break;
+
+    if (cmd == "normal") {
+      std::string name;
+      std::cin >> name;
+      try {
+        do_work_normal(name);
+      } catch (const std::exception& e) {
+        std::cout << "caught exception: " << e.what() << "\n";
+      }
+    } else if (cmd == "exception") {
+      std::string name;
+      std::cin >> name;
+      try {
+        do_work_with_exception(name);
+      } catch (const std::exception& e) {
+        std::cout << "caught exception: " << e.what() << "\n";
+      }
+    } else if (cmd == "manual") {
+      std::string name;
+      std::cin >> name;
+      try {
+        PrinterGuard guard(name);
+        std::cout << "inside block\n";
+      } catch (const std::exception& e) {
+        std::cout << "caught exception: " << e.what() << "\n";
+      }
+      std::cout << "outside block\n";
+    } else {
+      std::cout << "error\n";
+    }
+  }
+  return 0;
+}
