@@ -1,0 +1,117 @@
+#include <iostream>
+#include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
+class Draft {
+private:
+  char* data;
+  size_t size;
+  size_t capacity;
+  void swap(Draft& other) noexcept {
+    std::swap(data, other.data);
+    std::swap(size, other.size);
+    std::swap(capacity, other.capacity);
+  }
+public:
+  Draft() : data(nullptr), size(0), capacity(0) {}
+  ~Draft() {
+    delete[] data;
+  }
+  Draft(const Draft& other) : data(nullptr), size(0), capacity(0) {
+    if (other.data) {
+      data = new char[other.size + 1];
+      std::memcpy(data, other.data, other.size);
+      data[other.size] = '\0';
+      size = other.size;
+      capacity = other.size;
+    }
+  }
+  Draft& operator=(const Draft& other) {
+    if (this != &other) {
+      Draft temp(other);
+      swap(temp);
+    }
+    return *this;
+  }
+  Draft(Draft&& other) noexcept : data(other.data), size(other.size), capacity(other.capacity) {
+    other.data = nullptr;
+    other.size = 0;
+    other.capacity = 0;
+  }
+  Draft& operator=(Draft&& other) noexcept {
+    if (this != &other) {
+      Draft temp(std::move(other));
+      swap(temp);
+    }
+    return *this;
+  }
+  void append(const char* s) {
+    if (!s) return;
+    size_t len = std::strlen(s);
+    if (size + len > capacity) {
+      size_t new_cap = (size + len) * 2;
+      char* new_data = new char[new_cap + 1];
+      if (data) {
+        std::memcpy(new_data, data, size);
+        delete[] data;
+      }
+      data = new_data;
+      capacity = new_cap;
+    }
+    std::memcpy(data + size, s, len);
+    size += len;
+    data[size] = '\0';
+  }
+  void append(const std::string& s) {
+    append(s.c_str());
+  }
+  void clear() {
+    size = 0;
+    if (data) data[0] = '\0';
+  }
+  friend std::ostream& operator<<(std::ostream& os, const Draft& d) {
+    if (d.size == 0 || !d.data) {
+      os << "(empty)";
+    } else {
+      os.write(d.data, d.size);
+    }
+    return os;
+  }
+};
+int main() {
+  std::vector<Draft> drafts(26);
+  std::string cmd;
+
+  auto get_idx = [](const std::string& name) {
+    return name[0] - 'a';
+  };
+  while (std::cin >> cmd) {
+    if (cmd == "quit") break;
+
+    if (cmd == "new") {
+      std::string name;
+      std::cin >> name;
+      drafts[get_idx(name)] = Draft();
+    } else if (cmd == "append") {
+      std::string name, text;
+      std::cin >> name >> text;
+      drafts[get_idx(name)].append(text);
+    } else if (cmd == "copy") {
+      std::string dst, src;
+      std::cin >> dst >> src;
+      drafts[get_idx(dst)] = drafts[get_idx(src)];
+    } else if (cmd == "move") {
+      std::string dst, src;
+      std::cin >> dst >> src;
+      drafts[get_idx(dst)] = std::move(drafts[get_idx(src)]);
+    } else if (cmd == "show") {
+      std::string name;
+      std::cin >> name;
+      std::cout << drafts[get_idx(name)] << "\n";
+    } else {
+      std::cout << "error\n";
+    }
+  }
+  return 0;
+}
