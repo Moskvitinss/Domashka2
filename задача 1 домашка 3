@@ -1,0 +1,116 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <stdexcept>
+#include <numeric>
+// команда avg считает средний балл в журнале и если он пуст то выдает ошибку.
+//В обычное время складывает баллы, которые не больше 10 и делит на количество
+class LabError : public std::exception {
+protected:
+    std::string msg;
+public:
+    explicit LabError(const std::string& m) : msg(m) {}
+    const char* what() const noexcept override {
+        return msg.c_str();
+    }
+};
+class ParseError : public LabError {
+public:
+    explicit ParseError(const std::string& m) : LabError(m) {}
+};
+class RangeError : public LabError {
+public:
+    explicit RangeError(const std::string& m) : LabError(m) {}
+};
+class StateError : public LabError {
+public:
+    explicit StateError(const std::string& m) : LabError(m) {}
+};
+struct Record {
+    int id;
+    int score;
+};
+class LabJournal {
+private:
+    std::vector<Record> records;
+public:
+    void add(int id, int score) {
+        if (score < 0 || score > 10) {
+            throw RangeError("score out of range");
+        }
+        records.push_back({id, score});
+    }
+    void undo() {
+        if (records.empty()) {
+            throw StateError("nothing to undo");
+        }
+        records.pop_back();
+    }
+    void list() const {
+        if (records.empty()) {
+            std::cout << "(empty)\n";
+            return;
+        }
+        for (size_t i = 0; i < records.size(); ++i) {
+            std::cout << records[i].id << ":" << records[i].score;
+            if (i != records.size() - 1) {
+                std::cout << " ";
+            }
+        }
+        std::cout << "\n";
+    }
+    void avg() const {
+        if (records.empty()) {
+            throw StateError("journal is empty");
+        }
+        int sum = 0;
+        for (const auto& r : records) {
+            sum += r.score;
+        }
+        double average = static_cast<double>(sum) / records.size();
+        std::cout << "Average score: " << average << "\n";
+    }
+};
+int main() {
+    LabJournal journal;
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        if (line.empty()) continue;
+        std::istringstream a(line);
+        std::string command;
+        a >> command;
+        try {
+            if (command == "stop") {
+                break;
+            } 
+            else if (command == "add") {
+                int id, score;
+                if (!(a >> id >> score)) {
+                    throw ParseError("not enough arguments for add");
+                }
+                std::string extra;
+                if (a >> extra) {
+                    throw ParseError("too many arguments for add");
+                }
+                journal.add(id, score);
+            } 
+            else if (command == "undo") {
+                journal.undo();
+            } 
+            else if (command == "list") {
+                journal.list();
+            } 
+            else if (command == "avg") {
+                journal.avg();
+            } 
+            else {
+                throw ParseError("unknown command");
+            }
+        } 
+        catch (const std::exception& e) {
+            std::cout << "error: " << e.what() << "\n";
+        }
+    }
+    return 0;
+}
