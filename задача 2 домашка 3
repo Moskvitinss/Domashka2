@@ -1,0 +1,122 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <concepts>
+#include <utility>
+template <typename T>
+concept Printable = requires(std::ostream& os, const T& t) {
+  { os << t } -> std::same_as<std::ostream&>;
+};
+template <typename T>
+concept EqualityComparable = requires(const T& a, const T& b) {
+  { a == b } -> std::convertible_to<bool>;
+};
+template <Printable T, Printable U>
+class Pair {
+private:
+  T first_;
+  U second_;
+public:
+  Pair(const T& first, const U& second) : first_(first), second_(second) {}
+  const T& first() const { return first_; }
+  const U& second() const { return second_; }
+  bool operator==(const Pair& other) const requires EqualityComparable<T> && EqualityComparable<U> {
+    return first_ == other.first_ && second_ == other.second_;
+  }
+  void swap(Pair& other) noexcept {
+    std::swap(first_, other.first_);
+    std::swap(second_, other.second_);
+  }
+};
+template <Printable T, Printable U>
+std::ostream& operator<<(std::ostream& os, const Pair<T, U>& p) {
+  os << "(" << p.first() << ", " << p.second() << ")";
+  return os;
+}
+int main() {
+  std::vector<Pair<std::string, int>> room;
+  std::vector<Pair<int, std::string>> course;
+  std::string cmd;
+  while (std::cin >> cmd) {
+    if (cmd == "quit") break;
+
+    if (cmd == "put") {
+      std::string type;
+      std::cin >> type;
+      if (type == "room") {
+        std::string name;
+        int aud;
+        std::cin >> name >> aud;
+        room.emplace_back(name, aud);
+      } else if (type == "course") {
+        int slot;
+        std::string title;
+        std::cin >> slot >> title;
+        course.emplace_back(slot, title);
+      } else {
+        std::cout << "error\n";
+      }
+    } else if (cmd == "print") {
+      std::string type;
+      std::cin >> type;
+      if (type == "room") {
+        for (size_t i = 0; i < room.size(); ++i) {
+          std::cout << room[i];
+          if (i + 1 < room.size()) std::cout << " ";
+        }
+        std::cout << "\n";
+      } else if (type == "course") {
+        for (size_t i = 0; i < course.size(); ++i) {
+          std::cout << course[i];
+          if (i + 1 < course.size()) std::cout << " ";
+        }
+        std::cout << "\n";
+      } else {
+        std::cout << "error\n";
+      }
+    } else if (cmd == "find") {
+      std::string type;
+      std::cin >> type;
+      if (type == "room") {
+        std::string name;
+        std::cin >> name;
+        bool found = false;
+        for (const auto& p : room) {
+          if (p.first() == name) {
+            std::cout << p << "\n";
+            found = true;
+            break;
+          }
+        }
+        if (!found) std::cout << "error\n";
+      } else {
+        std::cout << "error\n";
+      }
+    } else if (cmd == "eq") {
+      std::string type;
+      std::cin >> type;
+      size_t i, j;
+      std::cin >> i >> j;
+      if (type == "room") {
+        if (i < room.size() && j < room.size()) {
+          if (room[i] == room[j]) std::cout << "equal\n";
+          else std::cout << "not equal\n";
+        } else {
+          std::cout << "error\n";
+        }
+      } else if (type == "course") {
+        if (i < course.size() && j < course.size()) {
+          if (course[i] == course[j]) std::cout << "equal\n";
+          else std::cout << "not equal\n";
+        } else {
+          std::cout << "error\n";
+        }
+      } else {
+        std::cout << "error\n";
+      }
+    } else {
+      std::cout << "error\n";
+    }
+  }
+  return 0;
+}
